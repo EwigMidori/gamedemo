@@ -184,10 +184,22 @@ class RuntimeSessionRegistry {
     const state: RuntimeSessionState = {
       timeSeconds: 0,
       day: 1,
+      activeSpaceId: "space:overworld",
+      spaces: {
+        "space:overworld": {
+          world: { originX: 0, originY: 0, width: 0, height: 0, tiles: [] },
+          resources: [],
+          placedStructures: [],
+          plantedResources: [],
+          droppedItems: [],
+          flags: { allowWorldExpansion: true }
+        }
+      },
       world: { originX: 0, originY: 0, width: 0, height: 0, tiles: [] },
       player: {
         x: 3,
         y: 3,
+        spaceId: "space:overworld",
         movementInput: {
           up: false,
           left: false,
@@ -213,7 +225,9 @@ class RuntimeSessionRegistry {
       placedStructures: [],
       plantedResources: [],
       droppedItems: [],
-      logs: []
+      logs: [],
+      modState: {},
+      nextStructureId: 1
     };
 
     for (const bootstrap of this.bootstraps) bootstrap(state);

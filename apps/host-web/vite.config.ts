@@ -48,6 +48,9 @@ export default defineConfig({
       "@gamedemo/mod-core-player": fileURLToPath(
         new URL("../../mods/core-player/src/index.ts", import.meta.url)
       ),
+      "@gamedemo/mod-portal": fileURLToPath(
+        new URL("../../mods/portal/src/index.ts", import.meta.url)
+      ),
       "@gamedemo/mod-core-survival": fileURLToPath(
         new URL("../../mods/core-survival/src/index.ts", import.meta.url)
       ),

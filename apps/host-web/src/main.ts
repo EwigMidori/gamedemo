@@ -74,6 +74,9 @@ class HostApplication {
     sessionController.render();
 
     if (mode === "debug") {
+      Reflect.set(globalThis as object, "__GAMDEMO_DEBUG__", {
+        spawnPortal: () => sessionController.debugSpawnPortal()
+      });
       refs.saveSessionButton.addEventListener("click", () => {
         sessionController.save();
       });

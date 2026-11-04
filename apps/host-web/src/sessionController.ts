@@ -217,6 +217,15 @@ class SessionController {
     this.viewRenderer.setLogMessage("Session restored from browser storage.");
   }
 
+  debugSpawnPortal(): void {
+    const result = this.activeSession.dispatchAction("portal:debug-spawn", {
+      id: "portal:debug-spawn",
+      trigger: "system"
+    });
+    this.viewRenderer.setLogMessage(result.message);
+    this.render();
+  }
+
   tick(deltaSeconds: number): void {
     this.activeSession.tick(deltaSeconds);
     this.resolvePendingHoldAction();

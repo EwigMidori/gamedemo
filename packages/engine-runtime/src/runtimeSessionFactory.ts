@@ -16,12 +16,14 @@ import type {
   RuntimeInventorySlotDescriptor,
   RuntimeProfile,
   RuntimeSessionState,
+  RuntimeSpaceState,
   RuntimeSystem,
   RuntimeUiPanel,
   RuntimeWorldObjectDescriptor,
   RuntimeWorldObjectInteractionProvider,
   RuntimeWorldObjectProvider,
   WorldBlueprint,
+  WorldTile,
   WorldgenStage
 } from "@gamedemo/engine-core";
 import type { GameModManifest } from "@gamedemo/mod-api";
@@ -59,6 +61,7 @@ interface RuntimeSessionFactoryInput {
 
 const worldTileSnapshotKey = Symbol("worldTileSnapshot");
 const worldTileCloneCountKey = Symbol("worldTileCloneCount");
+const defaultSpaceId = "space:overworld";
 
 type WorldWithSnapshotCache = WorldBlueprint & {
   [worldTileSnapshotKey]?: WorldTile[];
@@ -86,9 +89,87 @@ function cloneWorldBlueprint(world: WorldBlueprint): WorldBlueprint {
   };
 }
 
-function cloneSessionState(state: RuntimeSessionState): RuntimeSessionState {
+function cloneSpaceState(space: RuntimeSpaceState): RuntimeSpaceState {
   return {
+    world: cloneWorldBlueprint(space.world),
+    resources: space.resources.map((entry) => ({ ...entry })),
+    placedStructures: space.placedStructures.map((entry) => ({
+      ...entry,
+      inventory: entry.inventory?.map((inventoryEntry) => ({ ...inventoryEntry })) ?? null
+    })),
+    plantedResources: space.plantedResources?.map((entry) => ({ ...entry })) ?? [],
+    droppedItems: space.droppedItems?.map((entry) => ({ ...entry })) ?? [],
+    flags: space.flags ? { ...space.flags } : undefined
+  };
+}
+
+function synchronizeActiveSpace(state: RuntimeSessionState): RuntimeSpaceState {
+  state.activeSpaceId ||= state.player.spaceId ?? defaultSpaceId;
+  state.player.spaceId = state.activeSpaceId;
+  const existingActiveSpace = state.spaces[state.activeSpaceId];
+  if (existingActiveSpace) {
+    existingActiveSpace.world = state.world;
+    existingActiveSpace.resources = state.resources;
+    existingActiveSpace.placedStructures = state.placedStructures;
+    existingActiveSpace.plantedResources = state.plantedResources ?? [];
+    existingActiveSpace.droppedItems = state.droppedItems ?? [];
+  }
+  const activeSpace = state.spaces[state.activeSpaceId] ?? {
+    world: state.world,
+    resources: state.resources,
+    placedStructures: state.placedStructures,
+    plantedResources: state.plantedResources ?? [],
+    droppedItems: state.droppedItems ?? [],
+    flags: {}
+  };
+  state.spaces[state.activeSpaceId] = activeSpace;
+  state.world = activeSpace.world;
+  state.resources = activeSpace.resources;
+  state.placedStructures = activeSpace.placedStructures;
+  state.plantedResources = activeSpace.plantedResources ?? [];
+  state.droppedItems = activeSpace.droppedItems ?? [];
+  return activeSpace;
+}
+
+function hydrateSessionState(
+  state: RuntimeSessionState,
+  generatedWorld: WorldBlueprint
+): RuntimeSessionState {
+  const normalized: RuntimeSessionState = {
     ...state,
+    activeSpaceId: state.activeSpaceId ?? state.player.spaceId ?? defaultSpaceId,
+    spaces: { ...(state.spaces ?? {}) },
+    modState: state.modState ? { ...state.modState } : {},
+    nextStructureId: state.nextStructureId ?? 1
+  };
+
+  if (!normalized.spaces[normalized.activeSpaceId]) {
+    normalized.spaces[normalized.activeSpaceId] = {
+      world: normalized.world ?? generatedWorld,
+      resources: normalized.resources ?? [],
+      placedStructures: normalized.placedStructures ?? [],
+      plantedResources: normalized.plantedResources ?? [],
+      droppedItems: normalized.droppedItems ?? [],
+      flags: {}
+    };
+  }
+
+  const activeSpace = synchronizeActiveSpace(normalized);
+  if (activeSpace.world.width === 0 || activeSpace.world.height === 0 || activeSpace.world.tiles.length === 0) {
+    activeSpace.world = cloneWorldBlueprint(generatedWorld);
+    synchronizeActiveSpace(normalized);
+  }
+
+  return normalized;
+}
+
+function cloneSessionState(state: RuntimeSessionState): RuntimeSessionState {
+  const cloned: RuntimeSessionState = {
+    ...state,
+    spaces: Object.fromEntries(
+      Object.entries(state.spaces ?? {}).map(([spaceId, space]) => [spaceId, cloneSpaceState(space)])
+    ),
+    modState: state.modState ? { ...state.modState } : {},
     world: cloneWorldBlueprint(state.world),
     player: {
       ...state.player,
@@ -104,7 +185,7 @@ function cloneSessionState(state: RuntimeSessionState): RuntimeSessionState {
     },
     needs: { ...state.needs },
     inventory: state.inventory.map((entry) => ({ ...entry })),
-    resources: state.resources.map((entry) => ({ ...entry })),
+    resources: (state.resources ?? []).map((entry) => ({ ...entry })),
     placedStructures: state.placedStructures.map((entry) => ({
       ...entry,
       inventory: entry.inventory?.map((inventoryEntry) => ({ ...inventoryEntry })) ?? null
@@ -113,6 +194,8 @@ function cloneSessionState(state: RuntimeSessionState): RuntimeSessionState {
     droppedItems: state.droppedItems?.map((entry) => ({ ...entry })) ?? [],
     logs: [...state.logs]
   };
+  synchronizeActiveSpace(cloned);
+  return cloned;
 }
 
 function normalizeCommandInput(
@@ -174,13 +257,10 @@ function sortAndDeduplicateCommands<T extends { id: string; priority?: number }>
 
 function create(input: RuntimeSessionFactoryInput): RuntimeSession {
   const generatedWorld = RuntimeWorldBlueprints.build(createRuntimeStub(input), 96, 96);
-  const state = input.initialState
-    ? cloneSessionState({ ...input.initialState, world: input.initialState.world ?? generatedWorld })
-    : input.sessionRegistry.createInitialState();
-
-  if (state.world.width === 0 || state.world.height === 0 || state.world.tiles.length === 0) {
-    state.world = cloneWorldBlueprint(generatedWorld);
-  }
+  const state = hydrateSessionState(
+    input.initialState ? ({ ...input.initialState } as RuntimeSessionState) : input.sessionRegistry.createInitialState(),
+    generatedWorld
+  );
 
   if (!input.initialState && state.player.x === 3 && state.player.y === 3) {
     state.player.x = state.world.originX + Math.floor(state.world.width * 0.5);
@@ -317,12 +397,15 @@ function create(input: RuntimeSessionFactoryInput): RuntimeSession {
 
   return {
     tick(deltaSeconds) {
+      synchronizeActiveSpace(state);
       for (const system of input.systems) {
         system.run?.({ deltaSeconds, state, content: input.content });
       }
+      synchronizeActiveSpace(state);
       return cloneSessionState(state);
     },
     dispatchAction(actionId, command) {
+      synchronizeActiveSpace(state);
       const action = input.actions.find((entry) => entry.id === actionId);
       if (!action) {
         return { ok: false, message: `Unknown action: ${actionId}` };
@@ -332,6 +415,7 @@ function create(input: RuntimeSessionFactoryInput): RuntimeSession {
         content: input.content,
         command
       });
+      synchronizeActiveSpace(state);
       state.logs.push(result.message);
       return result;
     },

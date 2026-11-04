@@ -6,6 +6,7 @@ import { coreCraftingMod } from "@gamedemo/mod-core-crafting";
 import { coreGatheringMod } from "@gamedemo/mod-core-gathering";
 import { coreInventoryMod } from "@gamedemo/mod-core-inventory";
 import { corePlayerMod } from "@gamedemo/mod-core-player";
+import { portalMod } from "@gamedemo/mod-portal";
 import { coreSurvivalMod } from "@gamedemo/mod-core-survival";
 import { coreUiHudMod } from "@gamedemo/mod-core-ui-hud";
 import { coreWorldgenMod } from "@gamedemo/mod-core-worldgen";
@@ -19,6 +20,7 @@ export const workspaceModCatalog = ModCatalogs.createWorkspace([
   coreGatheringMod,
   coreInventoryMod,
   corePlayerMod,
+  portalMod,
   coreSurvivalMod,
   coreUiHudMod,
   coreWorldgenMod
@@ -36,5 +38,11 @@ export const runtimeProfiles: RuntimeProfileDefinition[] = [
     label: "Creative Core",
     rootMods: ["core:base", "core:worldgen", "core:ui-hud", "core:inventory", "core:player", "core:building", "core:survival", "core:gathering", "core:crafting"],
     description: "A leaner profile focused on movement, world preview, and building."
+  },
+  {
+    id: "portal-lab",
+    label: "Portal Lab",
+    rootMods: ["bundle:vanilla", "mod:portal"],
+    description: "Vanilla gameplay with the experimental portal space mod enabled."
   }
 ];

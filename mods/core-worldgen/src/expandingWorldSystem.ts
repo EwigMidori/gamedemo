@@ -12,6 +12,9 @@ class ExpandingWorldSystemFactory {
       phase: "preUpdate",
       description: "Expands the world outward in deterministic bands as the player approaches the edge.",
       run: ({ state }) => {
+        if (state.spaces[state.activeSpaceId]?.flags?.allowWorldExpansion === false) {
+          return;
+        }
         this.expandAroundPlayer(state);
       }
     };

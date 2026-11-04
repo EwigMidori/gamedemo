@@ -49,7 +49,8 @@ export class RuntimeTheme {
     "core:campfire": 0xd7d1b8,
     "core:farm": 0xd7d1b8,
     "core:workbench-station": 0xd7d1b8,
-    "core:chest-storage": 0xd7d1b8
+    "core:chest-storage": 0xd7d1b8,
+    "portal:gateway": 0xa98bff
   };
 
   static terrainFrame(terrainId: string): number {

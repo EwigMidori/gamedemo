@@ -21,6 +21,7 @@
     "@gamedemo/mod-core-gathering": "workspace:*",
     "@gamedemo/mod-core-inventory": "workspace:*",
     "@gamedemo/mod-core-player": "workspace:*",
+    "@gamedemo/mod-portal": "workspace:*",
     "@gamedemo/mod-core-survival": "workspace:*",
     "@gamedemo/mod-core-ui-hud": "workspace:*",
     "@gamedemo/mod-core-worldgen": "workspace:*",

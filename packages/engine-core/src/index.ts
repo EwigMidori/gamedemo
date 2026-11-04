@@ -172,6 +172,7 @@ export interface InventoryEntry {
 export interface PlayerState {
   x: number;
   y: number;
+  spaceId?: string;
   movementInput?: {
     up: boolean;
     left: boolean;
@@ -248,9 +249,24 @@ export interface PlantedResourceState {
   growAt: number;
 }
 
+export interface RuntimeSpaceFlags {
+  allowWorldExpansion?: boolean;
+}
+
+export interface RuntimeSpaceState {
+  world: WorldBlueprint;
+  resources: ResourceNode[];
+  placedStructures: PlacedStructure[];
+  plantedResources?: PlantedResourceState[];
+  droppedItems?: DroppedItemState[];
+  flags?: RuntimeSpaceFlags;
+}
+
 export interface RuntimeSessionState {
   timeSeconds: number;
   day: number;
+  activeSpaceId: string;
+  spaces: Record<string, RuntimeSpaceState>;
   world: WorldBlueprint;
   player: PlayerState;
   needs: NeedsState;
@@ -259,6 +275,7 @@ export interface RuntimeSessionState {
   placedStructures: PlacedStructure[];
   plantedResources?: PlantedResourceState[];
   droppedItems?: DroppedItemState[];
+  modState?: Record<string, unknown>;
   logs: string[];
   nextStructureId: number;
 }

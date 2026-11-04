@@ -5,7 +5,7 @@ import type {
   RuntimeSessionState
 } from "@gamedemo/engine-core";
 
-export const SAVE_SCHEMA_VERSION = 1;
+export const SAVE_SCHEMA_VERSION = 2;
 
 const RuntimeProfileEntrySchema = Type.Object({
   id: Type.String(),
@@ -84,6 +84,7 @@ const MotionSchema = Type.Object({
 const PlayerStateSchema = Type.Object({
   x: Type.Number(),
   y: Type.Number(),
+  spaceId: Type.Optional(Type.String()),
   movementInput: Type.Optional(MovementInputSchema),
   motion: Type.Optional(Type.Union([MotionSchema, Type.Null()])),
   moveTarget: Type.Optional(Type.Union([TilePointSchema, Type.Null()])),
@@ -133,9 +134,24 @@ const PlantedResourceStateSchema = Type.Object({
   growAt: Type.Number()
 });
 
+const RuntimeSpaceFlagsSchema = Type.Object({
+  allowWorldExpansion: Type.Optional(Type.Boolean())
+});
+
+const RuntimeSpaceStateSchema = Type.Object({
+  world: WorldBlueprintSchema,
+  resources: Type.Array(ResourceNodeSchema),
+  placedStructures: Type.Array(PlacedStructureSchema),
+  plantedResources: Type.Optional(Type.Array(PlantedResourceStateSchema)),
+  droppedItems: Type.Optional(Type.Array(DroppedItemStateSchema)),
+  flags: Type.Optional(RuntimeSpaceFlagsSchema)
+});
+
 export const RuntimeSessionStateSchema = Type.Object({
   timeSeconds: Type.Number(),
   day: Type.Number(),
+  activeSpaceId: Type.String(),
+  spaces: Type.Record(Type.String(), RuntimeSpaceStateSchema),
   world: WorldBlueprintSchema,
   player: PlayerStateSchema,
   needs: NeedsStateSchema,
@@ -144,6 +160,7 @@ export const RuntimeSessionStateSchema = Type.Object({
   placedStructures: Type.Array(PlacedStructureSchema),
   plantedResources: Type.Optional(Type.Array(PlantedResourceStateSchema)),
   droppedItems: Type.Optional(Type.Array(DroppedItemStateSchema)),
+  modState: Type.Optional(Type.Record(Type.String(), Type.Unknown())),
   logs: Type.Array(Type.String()),
   nextStructureId: Type.Number()
 });
